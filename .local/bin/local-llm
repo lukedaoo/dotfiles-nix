@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Usage: local-llm "instruction" [< input]
+set -euo pipefail
+
+readonly MODEL="${LOCAL_LLM_MODEL:-qwen3:8b}"
+readonly URL="${LOCAL_LLM_URL:-http://localhost:11434/api/chat}"
+
+instruction="${1:?usage: local-llm \"instruction\" [< input]}"
+prompt="$instruction"
+if [ ! -t 0 ]; then
+  prompt="$instruction"$'\n\n---\n'"$(cat)"
+fi
+
+jq -n --arg model "$MODEL" --arg prompt "$prompt" \
+  '{model:$model, stream:false, think:false,
+    messages:[{role:"user", content:$prompt}]}' \
+  | curl -sf "$URL" -d @- \
+  | jq -r '.message.content'
